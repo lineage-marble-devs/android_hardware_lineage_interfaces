@@ -24,6 +24,8 @@ cc_binary {
         "-Wthread-safety",
     ],
     shared_libs: [
+        "libjsoncpp",
+        "vendor.lineage.framepolicy-V1-ndk",
         "android.hardware.thermal@2.0",
         "android.hardware.thermal-V1-ndk",
         "libbase",
@@ -52,6 +54,7 @@ cc_binary {
         "aidl/BackgroundWorker.cpp",
         "aidl/ChannelGroup.cpp",
         "aidl/ChannelManager.cpp",
+        "aidl/FeasController.cpp",
         "aidl/GpuCalculationHelpers.cpp",
         "aidl/GpuCapacityNode.cpp",
         "aidl/service.cpp",

@@ -24,8 +24,11 @@
 #include <processgroup/processgroup.h>
 #include <perfmgr/HintManager.h>
 
+#include <private/android_filesystem_config.h>
 #include <thread>
 
+#include <aidl/vendor/lineage/framepolicy/BnFramePolicy.h>
+#include "FeasController.h"
 #include "Power.h"
 #include "PowerExt.h"
 #include "utils/ThermalStateListener.h"
@@ -36,6 +39,32 @@ using aidl::google::hardware::power::impl::pixel::ThermalStateListener;
 using ::android::perfmgr::HintManager;
 
 constexpr std::string_view kPowerHalInitProp("vendor.powerhal.init");
+
+namespace {
+using aidl::google::hardware::power::impl::pixel::FeasController;
+
+class FramePolicy final : public aidl::vendor::lineage::framepolicy::BnFramePolicy {
+  public:
+    ndk::ScopedAStatus setGameSession(const FeasController::Session &session) override {
+        if (AIBinder_getCallingUid() != AID_SYSTEM) {
+            return ndk::ScopedAStatus::fromExceptionCode(EX_SECURITY);
+        }
+        if (session.uid <= 0 || session.targetFps < 0) {
+            return ndk::ScopedAStatus::fromExceptionCode(EX_ILLEGAL_ARGUMENT);
+        }
+        FeasController::GetInstance()->SetSession(session);
+        return ndk::ScopedAStatus::ok();
+    }
+
+    ndk::ScopedAStatus clearGameSession() override {
+        if (AIBinder_getCallingUid() != AID_SYSTEM) {
+            return ndk::ScopedAStatus::fromExceptionCode(EX_SECURITY);
+        }
+        FeasController::GetInstance()->SetSession({});
+        return ndk::ScopedAStatus::ok();
+    }
+};
+}  // namespace
 
 int main() {
     android::base::SetDefaultTag(LOG_TAG);
@@ -71,6 +100,12 @@ int main() {
     binder_status_t status = AServiceManager_addService(pw->asBinder().get(), instance.c_str());
     CHECK(status == STATUS_OK);
     LOG(INFO) << "Lineage Power HAL AIDL Service with Extension is started.";
+
+    const auto policyName = std::string(FramePolicy::descriptor) + "/default";
+    if (AServiceManager_isDeclared(policyName.c_str())) {
+        auto policy = ndk::SharedRefBase::make<FramePolicy>();
+        CHECK(STATUS_OK == AServiceManager_addService(policy->asBinder().get(), policyName.c_str()));
+    }
 
     std::thread initThread([&]() {
         ::android::base::WaitForProperty(kPowerHalInitProp.data(), "1");

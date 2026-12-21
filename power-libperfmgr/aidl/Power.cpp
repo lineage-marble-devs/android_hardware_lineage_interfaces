@@ -35,6 +35,7 @@
 
 #include "AdpfTypes.h"
 #include "ChannelManager.h"
+#include "FeasController.h"
 #include "PowerHintSession.h"
 #include "PowerSessionManager.h"
 #include "SupportManager.h"
@@ -59,6 +60,7 @@ Power::Power()
       mSustainedPerfModeOn(false) {
     mInteractionHandler = std::make_unique<InteractionHandler>();
     mInteractionHandler->Init();
+    FeasController::GetInstance()->Init();
 
     std::string state = ::android::base::GetProperty(kPowerHalStateProp, "");
     if (state == "SUSTAINED_PERFORMANCE") {
@@ -90,6 +92,7 @@ Power::Power()
 ndk::ScopedAStatus Power::setMode(Mode type, bool enabled) {
     LOG(DEBUG) << "Power setMode: " << toString(type) << " to: " << enabled;
     ATRACE_NAME(("M:" + toString(type) + ":" + (enabled ? "on" : "off")).c_str());
+    FeasController::GetInstance()->OnPowerMode(type, enabled);
     if (HintManager::GetInstance()->IsAdpfSupported()) {
         PowerSessionManager<>::getInstance()->updateHintMode(toString(type), enabled);
     }
@@ -158,6 +161,9 @@ ndk::ScopedAStatus Power::setBoost(Boost type, int32_t durationMs) {
             if (mSustainedPerfModeOn) {
                 break;
             }
+            if (FeasController::GetInstance()->NotifyTouchBoost(durationMs)) {
+                break;
+            }
             mInteractionHandler->Acquire(durationMs);
             break;
         case Boost::DISPLAY_UPDATE_IMMINENT:
@@ -204,6 +210,7 @@ binder_status_t Power::dump(int fd, const char **, uint32_t) {
     // Dump nodes through libperfmgr
     HintManager::GetInstance()->DumpToFd(fd);
     PowerSessionManager<>::getInstance()->dumpToFd(fd);
+    FeasController::GetInstance()->DumpToFd(fd);
     if (!::android::base::WriteStringToFd(buf, fd)) {
         PLOG(ERROR) << "Failed to dump state to fd";
     }
