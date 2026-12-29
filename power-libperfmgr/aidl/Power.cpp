@@ -38,6 +38,7 @@
 #include "PowerHintSession.h"
 #include "PowerSessionManager.h"
 #include "SupportManager.h"
+#include "policy/PowerPolicy.h"
 
 namespace aidl {
 namespace google {
@@ -90,6 +91,9 @@ Power::Power()
 ndk::ScopedAStatus Power::setMode(Mode type, bool enabled) {
     LOG(DEBUG) << "Power setMode: " << toString(type) << " to: " << enabled;
     ATRACE_NAME(("M:" + toString(type) + ":" + (enabled ? "on" : "off")).c_str());
+    if (auto *policy = getPowerPolicy()) {
+        policy->onModeChanged(type, enabled);
+    }
     if (HintManager::GetInstance()->IsAdpfSupported()) {
         PowerSessionManager<>::getInstance()->updateHintMode(toString(type), enabled);
     }
@@ -158,6 +162,9 @@ ndk::ScopedAStatus Power::setBoost(Boost type, int32_t durationMs) {
             if (mSustainedPerfModeOn) {
                 break;
             }
+            if (auto *policy = getPowerPolicy(); policy && policy->onInteraction(durationMs)) {
+                break;
+            }
             mInteractionHandler->Acquire(durationMs);
             break;
         case Boost::DISPLAY_UPDATE_IMMINENT:
@@ -204,6 +211,9 @@ binder_status_t Power::dump(int fd, const char **, uint32_t) {
     // Dump nodes through libperfmgr
     HintManager::GetInstance()->DumpToFd(fd);
     PowerSessionManager<>::getInstance()->dumpToFd(fd);
+    if (auto *policy = getPowerPolicy()) {
+        policy->dump(fd);
+    }
     if (!::android::base::WriteStringToFd(buf, fd)) {
         PLOG(ERROR) << "Failed to dump state to fd";
     }

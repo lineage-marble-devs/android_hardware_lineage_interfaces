@@ -37,13 +37,19 @@ cc_binary {
         "pixel-power-ext-V1-ndk",
         "android.hardware.common.fmq-V1-ndk",
         "libfmq",
-    ],
+    ] + select(soong_config_variable("power_libperfmgr", "policy_lib"), {
+        any @ flag_val: [flag_val],
+        default: [],
+    }),
     static_libs: [
         "libaconfig_storage_read_api_cc",
         "libgmock",
         "libgtest",
         "powerhal_flags-aconfig-cc",
-    ],
+    ] + select(soong_config_variable("power_libperfmgr", "policy_lib"), {
+        any @ flag_val: [],
+        default: ["libperfmgr-policy-default"],
+    }),
     whole_static_libs: select(soong_config_variable("power_libperfmgr", "mode_extension_lib"), {
         any @ flag_val: [flag_val],
         default: ["libperfmgr-ext"],
@@ -80,5 +86,21 @@ cc_library_static {
     vendor: true,
     srcs: [
         "aidl/PowerModeExtension.cpp",
+    ],
+}
+
+cc_library_headers {
+    name: "libperfmgr-policy-headers",
+    vendor: true,
+    export_include_dirs: ["aidl/policy"],
+}
+
+// Used unless the device sets power_libperfmgr.policy_lib.
+cc_library_static {
+    name: "libperfmgr-policy-default",
+    defaults: ["android.hardware.power-ndk_shared"],
+    vendor: true,
+    srcs: [
+        "aidl/policy/DefaultPowerPolicy.cpp",
     ],
 }

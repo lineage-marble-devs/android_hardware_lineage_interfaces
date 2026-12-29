@@ -87,6 +87,15 @@
             <instance>default</instance>
         </interface>
     </hal>
+    <!-- Power -->
+    <hal format="aidl" optional="true">
+        <name>vendor.lineage.framepolicy</name>
+        <version>1</version>
+        <interface>
+            <name>IFramePolicy</name>
+            <instance>default</instance>
+        </interface>
+    </hal>
     <!-- Touch -->
     <hal format="aidl" optional="true">
         <name>vendor.lineage.touch</name>

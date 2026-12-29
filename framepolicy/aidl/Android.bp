@@ -1,0 +1,32 @@
+//
+// SPDX-FileCopyrightText: 2026 zclkkk
+// SPDX-License-Identifier: Apache-2.0
+//
+
+aidl_interface {
+    name: "vendor.lineage.framepolicy",
+    srcs: ["vendor/lineage/framepolicy/*.aidl"],
+    stability: "vintf",
+    vendor_available: true,
+
+    backend: {
+        java: {
+            enabled: true,
+            platform_apis: true,
+        },
+        ndk: {
+            enabled: true,
+        },
+        cpp: {
+            enabled: false,
+        },
+    },
+    frozen: true,
+    versions_with_info: [
+        {
+            version: "1",
+            imports: [],
+        },
+    ],
+
+}

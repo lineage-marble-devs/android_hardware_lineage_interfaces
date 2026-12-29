@@ -28,6 +28,7 @@
 
 #include "Power.h"
 #include "PowerExt.h"
+#include "policy/PowerPolicy.h"
 #include "utils/ThermalStateListener.h"
 
 using aidl::google::hardware::power::impl::pixel::Power;
@@ -71,6 +72,10 @@ int main() {
     binder_status_t status = AServiceManager_addService(pw->asBinder().get(), instance.c_str());
     CHECK(status == STATUS_OK);
     LOG(INFO) << "Lineage Power HAL AIDL Service with Extension is started.";
+
+    if (auto *policy = aidl::google::hardware::power::impl::pixel::getPowerPolicy()) {
+        policy->start();
+    }
 
     std::thread initThread([&]() {
         ::android::base::WaitForProperty(kPowerHalInitProp.data(), "1");
